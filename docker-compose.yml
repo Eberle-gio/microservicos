@@ -1,0 +1,80 @@
+services:
+  produto:
+    build: ./produto
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/produtos_db
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  pedido:
+    build: ./pedido
+    ports:
+      - "3002:3002"
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/pedidos_db
+      PRODUTOS_URL: http://produto:3001
+      CLIENTES_URL: http://clientes:3003
+    depends_on:
+      mongo:
+        condition: service_healthy
+      produto:
+        condition: service_started
+      clientes:
+        condition: service_started
+
+  clientes:
+    build: ./clientes
+    ports:
+      - "3003:3003"
+    environment:
+      DATABASE_URL: mongodb://mongo:27017/clientes_db
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  entregas:
+    build: ./entregas
+    ports:
+      - "3004:3004"
+    environment:
+      PORT: 3004
+      DATABASE_URL: mongodb://mongo:27017/entregas_db
+      PEDIDOS_URL: http://pedido:3002
+    depends_on:
+      mongo:
+        condition: service_healthy
+      pedido:
+        condition: service_started
+
+  gateway:
+    build: ./gateway
+    ports:
+      - "3000:3000"
+    environment:
+      PRODUTOS_URL: http://produto:3001
+      PEDIDOS_URL: http://pedido:3002
+      CLIENTES_URL: http://clientes:3003
+      ENTREGAS_URL: http://entregas:3004
+    depends_on:
+      - produto
+      - pedido
+      - clientes
+      - entregas
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mongo_data:

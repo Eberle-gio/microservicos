@@ -1,0 +1,80 @@
+
+@gateway = http://localhost:3000
+
+# @name criarCliente
+POST {{gateway}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "João",
+  "sobrenome": "Silva",
+  "telefone": "46999999999",
+  "email": "joao.{{$timestamp}}@email.com"
+}
+
+###
+# @name criarProduto
+POST {{gateway}}/produtos
+Content-Type: application/json
+
+{
+  "nome": "Teclado Mecânico",
+  "preco": 150
+}
+
+###
+# @name criarPedido
+POST {{gateway}}/pedidos
+Content-Type: application/json
+
+{
+  "cliente_id": "{{criarCliente.response.body._id}}",
+  "produtoId": "{{criarProduto.response.body._id}}",
+  "quantidade": 2
+}
+
+
+
+### 1. Cadastrar uma entrega para um pedido existente (esperado: 201 Created)
+# @name criarEntrega
+POST {{gateway}}/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "{{criarPedido.response.body._id}}",
+  "endereco": "Rua das Flores, 100"
+}
+
+### 2. Tentar cadastrar uma entrega para um pedido inexistente (esperado: 400 Bad Request)
+POST {{gateway}}/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "69135f3c62be9ac0d5f81234",
+  "endereco": "Rua das Flores, 100"
+}
+
+### 3. Listar as entregas (esperado: 200 OK)
+GET {{gateway}}/entregas
+
+### 4. Consultar uma entrega pelo _id (esperado: 200 OK)
+GET {{gateway}}/entregas/{{criarEntrega.response.body._id}}
+
+### 5. Consultar a entrega associada a um pedido (esperado: 200 OK)
+GET {{gateway}}/entregas/pedido/{{criarPedido.response.body._id}}
+
+### 6. Atualizar o status de uma entrega (esperado: 200 OK)
+PUT {{gateway}}/entregas/{{criarEntrega.response.body._id}}/status
+Content-Type: application/json
+
+{
+  "status": "EM_TRANSITO"
+}
+
+### 7. Tentar utilizar um status inválido (esperado: 400 Bad Request)
+PUT {{gateway}}/entregas/{{criarEntrega.response.body._id}}/status
+Content-Type: application/json
+
+{
+  "status": "PERDIDO"
+}
